@@ -13,22 +13,22 @@
 .global ivt
 ivt:
 @ TODO: add the stack and the reset handler addr here.
-.word   0                   /* stack top address */
-.word   0                   /* 1 Reset */
+.word   __msp_stack_top                   /* stack top address */
+.word   _reset_                   /* 1 Reset */
 .word   _nmi_               /* 2 NMI */
 .word   _hard_fault_        /* 3 Hard Fault */
-.word   spin                /* 4 MM Fault */
+.word   _mm_fault_          /* 4 MM Fault */
 .word   _bus_fault_         /* 5 Bus Fault */
 .word   _usage_fault_       /* 6 Usage Fault */
 .word   spin                /* 7 RESERVED */
 .word   spin                /* 8 RESERVED */
 .word   spin                /* 9 RESERVED*/
 .word   spin                /* 10 RESERVED */
-.word   spin                /* 11 SV call */
+.word   _svc_asm_handler_   /* 11 SV call */
 .word   spin                /* 12 Debug reserved */
 .word   spin                /* 13 RESERVED */
-.word   spin                /* 14 PendSV */
-.word   spin                /* 15 SysTick */
+.word   psv_asm_handler    /* 14 PendSV */
+.word   systick_c_handler   /* 15 SysTick */
 .word   spin                /* 16 IRQ0 Window Watchdog Interrupt */
 .word   spin                /* 17 IRQ1 PVD */
 .word   spin                /* 18 IRQ2 TAMPER */
@@ -57,7 +57,7 @@ ivt:
 .word   spin                /* 41 IRQ25 TIM1_UP */
 .word   spin                /* 42 IRQ26 TIM1_TRG_COM */
 .word   spin                /* 43 IRQ27 TIM1_CC   */
-.word   spin                /* 44 IRQ28 TIM2   */
+.word   servo_irq_handler    /* 44 IRQ28 TIM2   */
 .word   spin                /* 45 IRQ29 TIM3 */
 .word   spin                /* 46 IRQ30 TIM5 */
 .word   spin                /* 47 IRQ31 I2C1_EV   */
@@ -67,7 +67,7 @@ ivt:
 .word   spin                /* 51 IRQ35 SPI1   */
 .word   spin                /* 52 IRQ36 SPI2   */
 .word   spin                /* 53 IRQ37 USART1 */
-.word   spin                /* 54 IRQ38 USART2 */
+.word   USART2_IRQHandler   /* 54 IRQ38 USART2 */
 .word   spin                /* 55 IRQ39 USART3   */
 .word   exti15_10_irq_handler                /* 56 IRQ40 EXTI15_10   */
 .word   spin                /* 57 IRQ41 RTCAlarm */
@@ -102,38 +102,89 @@ ivt:
 
 .thumb_func
 spin:
-
-
-.thumb_func
-_nmi_ : bkpt
-
-
-.thumb_func
-_hard_fault_ : bkpt
-
-
-.thumb_func
-_mm_fault_: bkpt
-
-
-.thumb_func
-_bus_fault_ : bkpt
-
-
-.thumb_func
-_usage_fault_ : bkpt
-
-// must call pend_pendsv to get the interrupt -> so in start scheduler and anywhere else
-.thumb_func
-_pend_sv_ :
   bkpt
+
+.thumb_func
+_nmi_ :
+  bkpt
+
+.thumb_func
+_hard_fault_ :
+  bkpt
+
+.thumb_func
+_mm_fault_:
+  bkpt
+
+.thumb_func
+_bus_fault_ :
+  bkpt
+
+.thumb_func
+_usage_fault_ :
+  bkpt
+
+.thumb_func
+.global _reset_
+_reset_:
+@ Write your boot loader here!
+@ The bkpt instruction puts a breakpoint that fires an exception that
+@ can be caught if a debugger is attached.
   
-.thumb_func
-.global _sys_tick_asm_
-_sys_tick_asm_:
-  bkpt
+  ldr     r1, =_erodata
+  ldr     r2, =_k_data
+  ldr     r3, =_u_edata
+
+copy:
+  cmp     r2, r3
+  bge     bss_setup
+  ldrb    r4, [r1]
+  strb    r4, [r2]
+  add     r1, r1, #1
+  add     r2, r2, #1
+  b       copy
+
+bss_setup: 
+  ldr     r1, =_bss_start
+  ldr     r2, =_u_ebss
+  mov     r0, #0
+
+loop:
+  cmp     r1, r2
+  bge     start
+  strb    r0, [r1]
+  add     r1, r1, #1
+  b       loop
+
+start:
+  bl kernel_main
+
+hang:
+  b hang 
 
 .thumb_func
 .global _svc_asm_handler_
 _svc_asm_handler_:
-  bkpt
+  mrs r0, psp
+  b svc_c_handler
+
+.thumb_func
+.global psv_asm_handler
+psv_asm_handler:
+  @ save current thread
+  mrs   r0, psp @ user stack pointer
+  push  {r0, r4-r11, lr}
+  bl    get_svc_status
+  push  {r0}
+
+  @ pick next thread
+  mov   r0, sp 
+  bl    pendsv_c_handler @ returns next thread's saved context
+  mov   sp, r0 @ switch to next thread's kernel stack
+
+  @ restore incoming thread
+  pop   {r0}
+  bl    set_svc_status
+  pop   {r0, r4-r11, lr}
+  msr   psp, r0 @restore new thread's user stack pointer
+  bx    lr
