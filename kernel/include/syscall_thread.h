@@ -11,6 +11,57 @@
 #define _SYSCALL_THREAD_H_
 
 #include <unistd.h>
+#include <stdint.h>
+#include <stdbool.h>
+
+#define MAX_SUPP_THREADS 16
+
+#define MAX_SUPP_STACK_SIZE 32768
+
+#define DEFAULT_IDX 14 // index of default thread in the tcb array
+
+#define IDLE_IDX 15 // index of idle thread in the tcb array
+
+#define NO_MUTEX 0xFFFFFFFF
+
+typedef enum {
+    STATE_RUNNABLE,
+    STATE_RUNNING,
+    STATE_WAITING
+} status_t;
+
+/**
+ * @struct tcb_t
+ *
+ * @brief  thread control block
+ */
+typedef struct tcb {
+  bool enabled;     /** @brief True if thread is enabled */
+  uint32_t *psp;    /** @brief Saved process stack 
+                             pointer for context switching */
+  uint32_t *msp; // saved kernel stack pointer
+  uint8_t s_priority; /** @brief Thread's static priority */
+  uint8_t d_priority; // dynamic priority (if prio changes)
+  uint32_t period;  /** @brief Thread's period */
+  uint32_t next_release; /** @brief Global time of next release*/
+  uint32_t alloc_comp_time; // the cpu execution time budget assigned to thread
+  uint32_t total_exec_time; // the cpu execution time already ran in total
+  uint32_t period_exec_time; // the cpu execution time ran during current period
+  status_t state; // thread state machine state
+  uint32_t stack_slot;
+  uint32_t held_mutexes; //which mutex this thread is holding onto
+  uint32_t blocked_on; //which mutex is this thread waiting for
+} tcb_t;
+
+// global kernel state
+extern tcb_t *g_current_tcb; // pointer to the currently running TCB
+extern tcb_t g_thread_table[MAX_SUPP_THREADS]; // array containing all TCBs
+extern uint32_t g_thread_count; // number of threads created & active
+extern volatile uint32_t g_system_ticks; // elapsed system time 
+extern volatile bool g_kernel_started; // scheduler started
+extern tcb_t *g_next_tcb; // next thread 
+extern uint32_t g_max_threads;
+extern uint32_t g_stack_size;
 
 
 /**
@@ -145,5 +196,7 @@ void sys_wait_until_next_period( void );
 * @return     Does not return.
 */
 void sys_thread_kill( void );
+
+void scheduler_tick(void);
 
 #endif /* _SYSCALL_THREAD_H_ */

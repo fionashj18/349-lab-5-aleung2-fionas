@@ -9,6 +9,8 @@
 
 #ifndef _SYSCALL_MUTEX_H_
 #define _SYSCALL_MUTEX_H_
+#define NOT_LOCKED 0xFFFFFFFF
+#define MAX_SUPP_MUTEXES 32
 
 #include <unistd.h>
 /**
@@ -20,7 +22,7 @@ typedef struct {
   volatile uint32_t index;      /** @brief index of the mutex in the global mutex array*/
 } kmutex_t;
 
-
+void mutex_pool_init(uint32_t max);
 /**
  * @brief      Used to create a mutex object. The mutex resides in kernel
  *             space. The user receives a handle to it. With memory
