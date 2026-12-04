@@ -35,11 +35,11 @@ ivt:
 .word   spin                /* 19 IRQ3 RTC   */
 .word   spin                /* 20 IRQ4 FLASH   */
 .word   spin                /* 21 IRQ5 RCC */
-.word   spin                /* 22 IRQ6 EXTI0 */
-.word   spin                /* 23 IRQ7 EXTI1  */
+.word   exti0_4_irq_handler /* 22 IRQ6 EXTI0 */
+.word   exti0_4_irq_handler /* 23 IRQ7 EXTI1  */
 .word   spin                /* 24 IRQ8 EXTI2   */
 .word   spin                /* 25 IRQ9 EXTI3 */
-.word   spin                /* 26 IRQ10 EXTI4 */
+.word   exti0_4_irq_handler /* 26 IRQ10 EXTI4 */
 .word   spin                /* 27 IRQ11 DMA1_Channel1   */
 .word   spin                /* 28 IRQ12 DMA1_Channel2   */
 .word   spin                /* 29 IRQ13 DMA1_Channel3 */

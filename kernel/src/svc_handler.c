@@ -15,6 +15,7 @@
  #include <syscall_mutex.h>
  #include <svc_num.h>
  #include <servok.h>
+ #include <encoder.h>
  
  /** @brief Registers the hardware saves on the stack when svc runs */
  typedef struct {
@@ -122,6 +123,12 @@
      break;
    case SVC_SERVO_SET:
      frame->r0 = sys_servo_set((uint8_t)frame->r0, (uint8_t)frame->r1);
+     break;
+   case SVC_REG_ENC_CALLBACK:
+     frame->r0 = sys_register_encoder_callback(
+      (uint32_t)frame->r0,
+      (void (*)(uint32_t, uint32_t))frame->r1
+     );
      break;
    default:
      DEBUG_PRINT("Not implemented: svc num %d\n", svc_number);

@@ -79,8 +79,18 @@ int sys_register_encoder_callback(uint32_t encoder,
 // your PCB design decisions may make your life either easier or harder!
 void encoder_irq_handler_left()
 {
+    uint32_t enca = gpio_read(GPIO_A, 0);
+    uint32_t encb = gpio_read(GPIO_A, 1);
+    if (encoder_attributes[ENCODER_LEFT].encoder_isr_callback != NULL){
+        encoder_attributes[ENCODER_LEFT].encoder_isr_callback(enca, encb);
+    }
 }
 
 void encoder_irq_handler_right()
 {
+    uint32_t enca = gpio_read(GPIO_A, 4);
+    uint32_t encb = gpio_read(GPIO_B, 10);
+    if (encoder_attributes[ENCODER_RIGHT].encoder_isr_callback != NULL){
+        encoder_attributes[ENCODER_RIGHT].encoder_isr_callback(enca, encb);
+    }
 }

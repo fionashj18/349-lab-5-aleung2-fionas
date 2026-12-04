@@ -9,12 +9,76 @@
 
 #define UNUSED __attribute__((unused))
 
+static volatile int32_t left_ticks_cnt = 0;
+static volatile int32_t right_ticks_cnt = 0;
+
+void left_wheel_callback(uint32_t a, uint32_t b){
+    static uint32_t prev_state = 4;
+    uint32_t current_state = (a << 1) | b;
+    if (prev_state == 4){
+        prev_state = current_state;
+        return;
+    }
+
+    if ((prev_state == 0 && current_state == 1) ||
+        (prev_state == 1 && current_state == 3) || 
+        (prev_state == 3 && current_state == 2) || 
+        (prev_state == 2 && current_state == 0)){
+        left_ticks_cnt++;
+    }
+    if ((prev_state == 0 && current_state == 2) ||
+        (prev_state == 2 && current_state == 3) || 
+        (prev_state == 3 && current_state == 1) || 
+        (prev_state == 1 && current_state == 0)){
+        left_ticks_cnt--;
+    }
+
+    prev_state = current_state;
+}
+
+void right_wheel_callback(uint32_t a, uint32_t b){
+    static uint32_t prev_state = 4;
+    uint32_t current_state = (a << 1) | b;
+    if (prev_state == 4){
+        prev_state = current_state;
+        return;
+    }
+
+    if ((prev_state == 0 && current_state == 1) ||
+        (prev_state == 1 && current_state == 3) || 
+        (prev_state == 3 && current_state == 2) || 
+        (prev_state == 2 && current_state == 0)){
+        right_ticks_cnt++;
+    }
+    if ((prev_state == 0 && current_state == 2) ||
+        (prev_state == 2 && current_state == 3) || 
+        (prev_state == 3 && current_state == 1) || 
+        (prev_state == 1 && current_state == 0)){
+        right_ticks_cnt--;
+    }
+
+    prev_state = current_state;
+}
+
 int main(UNUSED int argc, UNUSED char const *argv[])
 {
-
+    register_encoder_callback(LEFT_ENCODER, left_wheel_callback);
+    register_encoder_callback(RIGHT_ENCODER, right_wheel_callback);
+    int32_t prev_left_ticks = left_ticks_cnt;
+    int32_t prev_right_ticks = right_ticks_cnt;
     while (1)
     {
-        printf("Hello World from User : %s\n", argv[1]);
+        int32_t l_read_ticks = left_ticks_cnt;
+        if (l_read_ticks != prev_left_ticks){
+            printf("LEFT: %ld\n",(long)l_read_ticks);
+        }
+        prev_left_ticks = l_read_ticks;
+
+        int32_t r_read_ticks = right_ticks_cnt;
+        if (r_read_ticks != prev_right_ticks){
+            printf("RIGHT: %ld\n",(long)r_read_ticks);
+        }
+        prev_right_ticks = r_read_ticks;
     }
 
     return RET_0349;

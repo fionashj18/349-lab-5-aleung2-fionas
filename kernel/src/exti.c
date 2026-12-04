@@ -3,9 +3,18 @@
 #include <printk.h>
 #include <rcc.h>
 #include <nvic.h>
+#include <encoder.h>
 
 /** @brief Pin number of the Nucleo user button (PC13) */
 #define TEST_BUTTON_PIN 13
+/** @brief Pin number of enca left motor */
+#define ENCA1_PIN 0
+/** @brief Pin number of encb left motor */
+#define ENCB1_PIN 1
+/** @brief Pin number of enca right motor */
+#define ENCA2_PIN 4
+/** @brief Pin number of encb right motor */
+#define ENCB2_PIN 10
 /** @brief Pin number of the Nucleo green LED (PA5) */
 #define TEST_LED_PIN 5
 
@@ -109,5 +118,28 @@ void exti15_10_irq_handler(void) {
         } else {
             gpio_set(GPIO_A, TEST_LED_PIN);
         }
+    }
+    // right B 
+    if (EXTI_BASE->pr & (1 << ENCB2_PIN)){
+        exti_clear_pending_bit(ENCB2_PIN);
+        encoder_irq_handler_right();
+    }
+}
+
+void exti0_4_irq_handler(void){
+    // left A
+    if (EXTI_BASE->pr & (1 << ENCA1_PIN)){
+        exti_clear_pending_bit(ENCA1_PIN);
+        encoder_irq_handler_left();
+    }
+    // left B 
+    if (EXTI_BASE->pr & (1 << ENCB1_PIN)){
+        exti_clear_pending_bit(ENCB1_PIN);
+        encoder_irq_handler_left();
+    }
+    // right A
+    if (EXTI_BASE->pr & (1 << ENCA2_PIN)){
+        exti_clear_pending_bit(ENCA2_PIN);
+        encoder_irq_handler_right();
     }
 }

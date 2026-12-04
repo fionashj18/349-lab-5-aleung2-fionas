@@ -14,101 +14,145 @@
 
 #include "../../kernel/include/svc_num.h"
 
+.thumb_func
 .global _sbrk
 _sbrk:
-  bkpt
+  svc   SVC_SBRK
+  bx    lr
 
+.thumb_func
 .global _write
 _write:
-  bkpt
+  svc   SVC_WRITE
+  bx    lr
 
+.thumb_func
 .global _close
 _close:
-  bkpt
+  svc   SVC_CLOSE
+  bx    lr
 
+.thumb_func
 .global _fstat
 _fstat:
-  bkpt
+  svc   SVC_FSTAT
+  bx    lr
 
+.thumb_func
 .global _isatty
 _isatty:
-  bkpt
+  svc   SVC_ISATTY
+  bx    lr
 
+.thumb_func
 .global _lseek
 _lseek:
-  bkpt
+  svc   SVC_LSEEK 
+  bx    lr
 
+.thumb_func
 .global _read
 _read:
-  bkpt
+  svc   SVC_READ
+  bx    lr
 
+.thumb_func
 .global _exit
 _exit:
-  bkpt
+  svc   SVC_EXIT
+  bx    lr
 
+.thumb_func
 .type thread_init, %function
 .global thread_init
 thread_init:
-  bkpt
+  svc   SVC_THR_INIT
+  bx    lr 
 
+.thumb_func
 .type thread_create, %function
 .global thread_create
 thread_create:
-  bkpt
+  svc   SVC_THR_CREATE
+  bx    lr
 
+.thumb_func
 .type thread_kill, %function
 .global thread_kill
 thread_kill:
-  bkpt
+  svc   SVC_THR_KILL
+  bx    lr
 
+.thumb_func
 .type scheduler_start, %function
 .global scheduler_start
 scheduler_start:
-  bkpt
+  svc   SVC_SCHD_START
+  bx    lr
 
+.thumb_func
 .type mutex_init, %function
 .global mutex_init
 mutex_init:
-  bkpt
+  svc   SVC_MUT_INIT
+  bx    lr
 
+.thumb_func
 .type mutex_lock, %function
 .global mutex_lock
 mutex_lock:
-  bkpt
+  svc   SVC_MUT_LOK
+  bx    lr
 
+.thumb_func
 .type mutex_unlock, %function
 .global mutex_unlock
 mutex_unlock:
-  bkpt
+  svc   SVC_MUT_ULK
+  bx    lr
 
+.thumb_func
 .type wait_until_next_period, %function
 .global wait_until_next_period
 wait_until_next_period:
-  bkpt
+  svc   SVC_WAIT
+  bx    lr
 
+.thumb_func
 .global get_time
 get_time:
-  bkpt
+  svc   SVC_TIME
+  bx    lr
 
+.thumb_func
 .global get_priority
 get_priority:
-  bkpt
+  svc   SVC_PRIORITY
+  bx    lr
 
+.thumb_func
 .global thread_time
 thread_time:
-  bkpt
+  svc   SVC_THR_TIME
+  bx    lr
 
+.thumb_func
 .global servo_enable
 servo_enable:
-  bkpt
+  svc   SVC_SERVO_ENABLE
+  bx    lr
 
+.thumb_func
 .global servo_set
 servo_set:
-  bkpt
+  svc   SVC_SERVO_SET
+  bx    lr
 
+.thumb_func
 .global register_encoder_callback
 register_encoder_callback:
-    bkpt
+  svc   SVC_REG_ENC_CALLBACK
+  bx    lr
 
 .global motor_set
 motor_set:
