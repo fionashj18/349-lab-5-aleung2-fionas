@@ -40,10 +40,52 @@ int sys_motor_set(enum motor_mapping motor, uint32_t duty_cycle,
     // otherwise
     // TODO: Implement this function.
     // Hint: Take a look at the datasheet for the L298N motor driver
-
-    (void)motor;
+    
     (void)duty_cycle;
     (void)direction;
+
+    if ((motor != LEFT_MOTOR) && 
+        (motor != RIGHT_MOTOR)){
+            return -1;
+        }
+
+    struct pin mtr_in_1 = motors[motor].motor_in1;
+    struct pin mtr_in_2 = motors[motor].motor_in2;
+    
+    if (direction == FREE){
+        timer_set_duty_cycle(
+            motors[motor].timer.timer,
+            motors[motor].timer.channel,
+            0
+        );
+    }
+    if (direction == FORWARD){
+        gpio_set(mtr_in_1.port, mtr_in_1.num);
+        gpio_clr(mtr_in_2.port, mtr_in_2.num);
+        timer_set_duty_cycle(
+            motors[motor].timer.timer,
+            motors[motor].timer.channel,
+            (PWM_PERIOD * duty_cycle) / MAX_DUTY_CYCLE
+        );
+    }
+    if (direction == BACKWARD){
+        gpio_clr(mtr_in_1.port, mtr_in_1.num);
+        gpio_set(mtr_in_2.port, mtr_in_2.num);
+        timer_set_duty_cycle(
+            motors[motor].timer.timer,
+            motors[motor].timer.channel,
+            (PWM_PERIOD * duty_cycle) / MAX_DUTY_CYCLE
+        );
+    }
+    if (direction == STOP){
+        gpio_set(mtr_in_1.port, mtr_in_1.num);
+        gpio_set(mtr_in_2.port, mtr_in_2.num);
+        timer_set_duty_cycle(
+            motors[motor].timer.timer,
+            motors[motor].timer.channel,
+            PWM_PERIOD
+        );
+    }
 
     return 0;
 }

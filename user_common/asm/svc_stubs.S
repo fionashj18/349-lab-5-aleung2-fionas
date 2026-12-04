@@ -154,9 +154,11 @@ register_encoder_callback:
   svc   SVC_REG_ENC_CALLBACK
   bx    lr
 
+.thumb_func
 .global motor_set
 motor_set:
-    bkpt
+  svc   SVC_SET_MOTOR
+  bx    lr
 
 /* The following stubs are not required to be implemented */
 

@@ -24,13 +24,13 @@ void left_wheel_callback(uint32_t a, uint32_t b){
         (prev_state == 1 && current_state == 3) || 
         (prev_state == 3 && current_state == 2) || 
         (prev_state == 2 && current_state == 0)){
-        left_ticks_cnt++;
+        left_ticks_cnt--;
     }
     if ((prev_state == 0 && current_state == 2) ||
         (prev_state == 2 && current_state == 3) || 
         (prev_state == 3 && current_state == 1) || 
         (prev_state == 1 && current_state == 0)){
-        left_ticks_cnt--;
+        left_ticks_cnt++;
     }
 
     prev_state = current_state;

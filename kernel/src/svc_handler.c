@@ -16,6 +16,7 @@
  #include <svc_num.h>
  #include <servok.h>
  #include <encoder.h>
+ #include <motor_driver.h>
  
  /** @brief Registers the hardware saves on the stack when svc runs */
  typedef struct {
@@ -128,6 +129,13 @@
      frame->r0 = sys_register_encoder_callback(
       (uint32_t)frame->r0,
       (void (*)(uint32_t, uint32_t))frame->r1
+     );
+     break;
+   case SVC_SET_MOTOR:
+     frame->r0 = sys_motor_set(
+      (enum motor_mapping)frame->r0,
+      (uint32_t)frame->r1,
+      (direction_t)frame->r2
      );
      break;
    default:
