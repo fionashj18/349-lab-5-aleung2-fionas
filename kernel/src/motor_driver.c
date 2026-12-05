@@ -59,18 +59,24 @@ int sys_motor_set(enum motor_mapping motor, uint32_t duty_cycle,
             0
         );
     }
-    if (direction == FORWARD){
-        gpio_set(mtr_in_1.port, mtr_in_1.num);
-        gpio_clr(mtr_in_2.port, mtr_in_2.num);
+    if ((direction == FORWARD &&
+        motor == LEFT_MOTOR) || 
+        (direction == BACKWARD && 
+        motor == RIGHT_MOTOR) ){
+        gpio_clr(mtr_in_1.port, mtr_in_1.num);
+        gpio_set(mtr_in_2.port, mtr_in_2.num);
         timer_set_duty_cycle(
             motors[motor].timer.timer,
             motors[motor].timer.channel,
             (PWM_PERIOD * duty_cycle) / MAX_DUTY_CYCLE
         );
     }
-    if (direction == BACKWARD){
-        gpio_clr(mtr_in_1.port, mtr_in_1.num);
-        gpio_set(mtr_in_2.port, mtr_in_2.num);
+    if ((direction == BACKWARD && 
+        motor == LEFT_MOTOR) || 
+        (direction == FORWARD && 
+        motor == RIGHT_MOTOR)){
+        gpio_set(mtr_in_1.port, mtr_in_1.num);
+        gpio_clr(mtr_in_2.port, mtr_in_2.num);
         timer_set_duty_cycle(
             motors[motor].timer.timer,
             motors[motor].timer.channel,

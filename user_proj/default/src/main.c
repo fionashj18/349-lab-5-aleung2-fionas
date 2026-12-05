@@ -64,6 +64,26 @@ int main(UNUSED int argc, UNUSED char const *argv[])
 {
     register_encoder_callback(LEFT_ENCODER, left_wheel_callback);
     register_encoder_callback(RIGHT_ENCODER, right_wheel_callback);
+    
+    printf("press enter to start\n");
+    int key = getchar();
+    if (key == '\n') {
+        motor_set(RIGHT_MOTOR, 30, MOTOR_FORWARD);
+        motor_set(LEFT_MOTOR, 30, MOTOR_FORWARD);
+        printf("press enter to stop\n");
+        key = getchar();
+        motor_set(RIGHT_MOTOR, 100, MOTOR_STOP);
+        motor_set(LEFT_MOTOR, 100, MOTOR_STOP);
+        printf("press enter go backwards\n");
+        key = getchar();
+        motor_set(RIGHT_MOTOR, 30, MOTOR_BACKWARD);
+        motor_set(LEFT_MOTOR, 30, MOTOR_BACKWARD);
+        printf("press enter to stop\n");
+        key = getchar();
+        motor_set(RIGHT_MOTOR, 100, MOTOR_STOP);
+        motor_set(LEFT_MOTOR, 100, MOTOR_STOP);
+    }
+    
     int32_t prev_left_ticks = left_ticks_cnt;
     int32_t prev_right_ticks = right_ticks_cnt;
     while (1)
