@@ -76,3 +76,30 @@ void lcd_clear() {
     lcd_send_byte(0x01, 0);
     systick_delay(2000);
 }
+
+// number of characters that fit on one line
+#define LCD_WIDTH 16
+#define LCD_LAST_ROW 1
+
+//prints text at the start of an LCD row
+int sys_lcd_print_at(uint32_t row, char *str) {
+    char buf[LCD_WIDTH + 1];
+    uint32_t i = 0;
+
+    if (row > LCD_LAST_ROW || str == NULL) {
+        return -1;
+    }
+    while (i < LCD_WIDTH && str[i] != '\0') {
+        buf[i] = str[i];
+        i++;
+    }
+    while (i < LCD_WIDTH) {
+        buf[i] = ' ';
+        i++;
+    }
+    buf[LCD_WIDTH] = '\0';
+
+    lcd_set_cursor((uint8_t)row, 0);
+    lcd_print(buf);
+    return 0;
+}

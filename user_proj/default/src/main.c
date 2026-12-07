@@ -165,15 +165,6 @@ void uart_thread(void *arg){
     }
 }
 
-void lcd_thread(void *arg){
-    (void)arg;
-
-    while (1){
-        wait_until_next_period();
-        printf("LCD thread at tick: %lu\r\n", (unsigned long)get_time());
-    }
-}
-
 // shows the error of both motors
 void lcd_thread(void *arg){
     (void)arg;
@@ -181,16 +172,15 @@ void lcd_thread(void *arg){
 
     while(1){
         wait_until_next_period();
+        printf("LCD thread at tick: %lu\r\n", (unsigned long)get_time());
 
         lcd_clear();
 
         snprintf(line, sizeof(line), "L err: %ld", (long)err_val[LEFT_IDX]);
-        lcd_set_cursor(0, 0);
-        lcd_print(line);
+        lcd_print_at(0, line);
 
         snprintf(line, sizeof(line), "R err: %ld", (long)err_val[RIGHT_IDX]);
-        lcd_set_cursor(1, 0);
-        lcd_print(line);
+        lcd_print_at(1, line);
     }
 }
 
@@ -219,10 +209,6 @@ int main(UNUSED int argc, UNUSED char const *argv[])
         return -1;
     }
 
-    if (thread_create(lcd_thread, 2, 20, 500, NULL) != 0){
-        printf("thread_create failed\n");
-        return -1;
-    }
 
     printf("press enter to start\n");
     fflush(stdout);

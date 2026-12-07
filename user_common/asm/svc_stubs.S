@@ -160,6 +160,12 @@ motor_set:
   svc   SVC_SET_MOTOR
   bx    lr
 
+.global lcd_print_at
+.thumb_func
+lcd_print_at:
+  svc SVC_LCD_PRINT_AT
+  bx lr
+
 /* The following stubs are not required to be implemented */
 
 .global _start

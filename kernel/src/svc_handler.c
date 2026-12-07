@@ -138,6 +138,9 @@
       (direction_t)frame->r2
      );
      break;
+   case SVC_LCD_PRINT_AT:
+     frame->r0 = sys_lcd_print_at(frame->r0, (char *)frame->r1);
+     break;
    default:
      DEBUG_PRINT("Not implemented: svc num %d\n", svc_number);
      ASSERT(0);
