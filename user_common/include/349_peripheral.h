@@ -12,6 +12,8 @@ typedef enum encoder { LEFT_ENCODER, RIGHT_ENCODER } encoder_t;
 
 typedef enum motor { LEFT_MOTOR, RIGHT_MOTOR } motor_t;
 
+typedef enum button { BUTTON_UP, BUTTON_DOWN } button_t;
+
 /**
  * @brief Register a callback for encoder interrupts
  *
@@ -46,5 +48,7 @@ void motor_set(motor_t motor, uint32_t duty_cycle, direction_t direction);
 int uart_try_read(void);
 
 int lcd_print_at(uint32_t row, char *str);
+
+int register_button_callback(button_t button, void (*callback)(void));
 
 #endif /* _349_PERIPHERAL_H */

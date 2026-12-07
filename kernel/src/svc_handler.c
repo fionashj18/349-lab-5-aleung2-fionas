@@ -18,6 +18,7 @@
  #include <encoder.h>
  #include <motor_driver.h>
  #include <lcd_driver.h>
+ #include <exti.h>
  
  /** @brief Registers the hardware saves on the stack when svc runs */
  typedef struct {
@@ -144,6 +145,12 @@
      break;
    case SVC_UART_GET_BYTE:
      frame->r0 = sys_uart_get_byte();
+     break;
+   case SVC_REG_BTN_CALLBACK:
+     frame->r0 = sys_register_button_callback(
+       (uint32_t)frame->r0,
+       (void (*)(void))frame->r1
+     );
      break;
    default:
      DEBUG_PRINT("Not implemented: svc num %d\n", svc_number);

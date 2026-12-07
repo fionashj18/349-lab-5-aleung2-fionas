@@ -165,10 +165,17 @@ motor_set:
 lcd_print_at:
   svc SVC_LCD_PRINT_AT
   bx lr
+
 .thumb_func
 .global uart_try_read
 uart_try_read:
   svc   SVC_UART_GET_BYTE
+  bx    lr
+
+.thumb_func
+.global register_button_callback
+register_button_callback:
+  svc   SVC_REG_BTN_CALLBACK
   bx    lr
 
 /* The following stubs are not required to be implemented */

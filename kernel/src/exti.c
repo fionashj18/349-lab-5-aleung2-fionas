@@ -4,6 +4,7 @@
 #include <rcc.h>
 #include <nvic.h>
 #include <encoder.h>
+#include <syscall_thread.h>
 
 /** @brief Pin number of the Nucleo user button (PC13) */
 #define TEST_BUTTON_PIN 13
@@ -17,6 +18,16 @@
 #define ENCB2_PIN 10
 /** @brief Pin number of the Nucleo green LED (PA5) */
 #define TEST_LED_PIN 5
+/** @brief Number of speed buttons */
+#define NUM_BUTTONS 2
+#define DEBOUNCE_MS 200
+
+/** @brief GPIO port/pin of each button [0]=up [1]=down */
+static const gpio_port button_port[NUM_BUTTONS] = {GPIO_C, GPIO_C};
+static const uint32_t button_pin[NUM_BUTTONS] = {10, 11};
+
+static void (*button_callbacks[NUM_BUTTONS])(void);
+static uint32_t last_press[NUM_BUTTONS];
 
 /** @brief EXTI register map. */
 struct exti
@@ -110,22 +121,6 @@ void exti_clear_pending_bit(uint32_t channel){
 }
 
 // Note: Add your IRQ handlers here
-void exti15_10_irq_handler(void) {
-    if (EXTI_BASE->pr & (1 << TEST_BUTTON_PIN)) {
-        exti_clear_pending_bit(TEST_BUTTON_PIN);
-        if (gpio_read(GPIO_A, TEST_LED_PIN)) {
-            gpio_clr(GPIO_A, TEST_LED_PIN);
-        } else {
-            gpio_set(GPIO_A, TEST_LED_PIN);
-        }
-    }
-    // right B 
-    if (EXTI_BASE->pr & (1 << ENCB2_PIN)){
-        exti_clear_pending_bit(ENCB2_PIN);
-        encoder_irq_handler_right();
-    }
-}
-
 void exti0_4_irq_handler(void){
     // left A
     if (EXTI_BASE->pr & (1 << ENCA1_PIN)){
@@ -141,5 +136,45 @@ void exti0_4_irq_handler(void){
     if (EXTI_BASE->pr & (1 << ENCA2_PIN)){
         exti_clear_pending_bit(ENCA2_PIN);
         encoder_irq_handler_right();
+    }
+}
+
+//registers a callback for a button and enables its interrupt
+int sys_register_button_callback(uint32_t button, void (*callback)(void)) {
+    if (button >= NUM_BUTTONS) {
+        return -1;
+    }
+    button_callbacks[button] = callback;
+    gpio_init(button_port[button], button_pin[button], MODE_INPUT,
+              OUTPUT_PUSH_PULL, OUTPUT_SPEED_LOW, PUPD_PULL_UP, ALT0);
+    enable_exti(button_port[button], button_pin[button], FALLING_EDGE);
+    return 0;
+}
+
+//handles one button press: clears its interrupt, debounces, runs its callback
+static void handle_button(uint32_t button) {
+    uint32_t now = sys_get_time();
+
+    exti_clear_pending_bit(button_pin[button]);
+    if (now - last_press[button] < DEBOUNCE_MS) {
+        return;
+    }
+    last_press[button] = now;
+    if (button_callbacks[button] != NULL) {
+        button_callbacks[button]();
+    }
+}
+
+void exti15_10_irq_handler(void) {
+    uint32_t pending = EXTI_BASE->pr;
+
+    if (pending & (1 << ENCB2_PIN)) {
+        exti_clear_pending_bit(ENCB2_PIN);
+        encoder_irq_handler_right();
+    }
+    for (uint32_t b = 0; b < NUM_BUTTONS; b++) {
+        if (pending & (1 << button_pin[b])) {
+            handle_button(b);
+        }
     }
 }

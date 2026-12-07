@@ -32,4 +32,6 @@ void disable_exti(uint32_t channel);
  */
 void exti_clear_pending_bit(uint32_t channel);
 
+int sys_register_button_callback(uint32_t button, void (*callback)(void));
+
 #endif /* _EXTI_H_ */

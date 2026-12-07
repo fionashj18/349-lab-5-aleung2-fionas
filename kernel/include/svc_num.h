@@ -58,5 +58,6 @@
 #define SVC_SET_MOTOR 25
 #define SVC_LCD_PRINT_AT 40
 #define SVC_UART_GET_BYTE 26
+#define SVC_REG_BTN_CALLBACK 41
 
 #endif /* _SVC_NUM_H_ */

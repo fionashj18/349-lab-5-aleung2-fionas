@@ -20,10 +20,17 @@
 #define LEFT_IDX 0
 /** @brief Index of the right motor in the speed arrays */
 #define RIGHT_IDX 1
+/** @brief RPM change per button press */
+#define SPEED_STEP 5
+#define MAX_TARGET_RPM 80
 
 static volatile int32_t target_speed[NUM_MOTORS];
 static volatile int32_t measured_speed[NUM_MOTORS];
 static volatile int32_t err_val[NUM_MOTORS];
+
+static volatile int32_t p_val[NUM_MOTORS];
+static volatile int32_t i_val[NUM_MOTORS];
+static volatile int32_t d_val[NUM_MOTORS];
 
 static volatile int32_t left_ticks_cnt = 0;
 static volatile int32_t right_ticks_cnt = 0;
@@ -76,6 +83,22 @@ void right_wheel_callback(uint32_t a, uint32_t b){
     prev_state = current_state;
 }
 
+//raises the target speed of both motors.
+static void speed_up(void){
+    if (target_speed[LEFT_IDX] + SPEED_STEP <= MAX_TARGET_RPM){
+        target_speed[LEFT_IDX] += SPEED_STEP;
+        target_speed[RIGHT_IDX] += SPEED_STEP;
+    }
+}
+
+//lowers the target speed of both motors
+static void speed_down(void){
+    if (target_speed[LEFT_IDX] >= SPEED_STEP){
+        target_speed[LEFT_IDX] -= SPEED_STEP;
+        target_speed[RIGHT_IDX] -= SPEED_STEP;
+    }
+}
+
 void speed_sample_thread(void *arg){
     (void)arg;
     
@@ -96,10 +119,13 @@ void speed_sample_thread(void *arg){
         prev_left = current_left;
 
         long left_rpm = (600L * change_left) / LEFT_TICKS_PER_REV;
-        long left_err = TARGET_RPM - left_rpm;
+        long left_err = target_speed[LEFT_IDX] - left_rpm;
         err_val[LEFT_IDX] = left_err;
         long left_i = left_error_sum / 20L;
         long left_req_duty = 26L + left_err / 4L + left_i;
+        p_val[LEFT_IDX] = left_err / 4L;
+        i_val[LEFT_IDX] = left_i;
+        d_val[LEFT_IDX] = 0;
 
         if (left_req_duty < 0) {
             left_req_duty = 0;
@@ -112,10 +138,13 @@ void speed_sample_thread(void *arg){
         prev_right = current_right;
 
         long right_rpm = (600L * change_right) / RIGHT_TICKS_PER_REV;
-        long right_err = TARGET_RPM - right_rpm;
+        long right_err = target_speed[RIGHT_IDX] - right_rpm;
         err_val[RIGHT_IDX] = right_err;
         long right_i = right_error_sum / 20L;
         long right_req_duty = 26L + right_err / 4L + right_i;
+        p_val[RIGHT_IDX] = right_err / 4L;
+        i_val[RIGHT_IDX] = right_i;
+        d_val[RIGHT_IDX] = 0;
 
         if (right_req_duty < 0) {
             right_req_duty = 0;
@@ -123,9 +152,7 @@ void speed_sample_thread(void *arg){
             right_req_duty = 30;
         }
 
-        target_speed[LEFT_IDX] = TARGET_RPM;
         measured_speed[LEFT_IDX] = left_rpm;
-        target_speed[RIGHT_IDX] = TARGET_RPM;
         measured_speed[RIGHT_IDX] = right_rpm;
 
         if (drive_periods < 50){
@@ -192,16 +219,21 @@ void uart_thread(void *arg){
 void lcd_thread(void *arg){
     (void)arg;
     char line[17];
+    uint32_t m = LEFT_IDX;
 
     while(1){
         wait_until_next_period();
         printf("LCD thread at tick: %lu\r\n", (unsigned long)get_time());
 
-        snprintf(line, sizeof(line), "L err: %ld", (long)err_val[LEFT_IDX]);
+        snprintf(line, sizeof(line), "%c err: %ld",
+                 (m == LEFT_IDX) ? 'L' : 'R', (long)err_val[m]);
         lcd_print_at(0, line);
 
-        snprintf(line, sizeof(line), "R err: %ld", (long)err_val[RIGHT_IDX]);
+        snprintf(line, sizeof(line), "P%ld I%ld D%ld",
+                 (long)p_val[m], (long)i_val[m], (long)d_val[m]);
         lcd_print_at(1, line);
+
+        m = (m == LEFT_IDX) ? RIGHT_IDX : LEFT_IDX;
     }
 }
 
@@ -209,6 +241,15 @@ int main(UNUSED int argc, UNUSED char const *argv[])
 {
     register_encoder_callback(LEFT_ENCODER, left_wheel_callback);
     register_encoder_callback(RIGHT_ENCODER, right_wheel_callback);
+
+    target_speed[LEFT_IDX] = TARGET_RPM;
+    target_speed[RIGHT_IDX] = TARGET_RPM;
+
+    if (register_button_callback(BUTTON_UP, speed_up) != 0 ||
+        register_button_callback(BUTTON_DOWN, speed_down) != 0){
+        printf("register_button_callback failed\n");
+        return -1;
+    }
 
     if (thread_init(3, 256, NULL, 0) != 0){
         printf("thread_init failed\n");
