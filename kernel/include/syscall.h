@@ -17,6 +17,8 @@ void *sys_sbrk(int incr);
 
 int sys_write(int file, char *ptr, int len);
 
+int sys_uart_get_byte(void);
+
 int sys_read(int file, char *ptr, int len);
 
 void sys_exit(int status);

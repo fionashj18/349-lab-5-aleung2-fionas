@@ -60,6 +60,17 @@
    }
    return len;
  }
+
+ int sys_uart_get_byte(void)
+{
+    char byte;
+
+    if (uart_get_byte(&byte) != 0) {
+        return -1;
+    }
+
+    return (unsigned char)byte;
+}
  
  static char get_char_blocking(void){
    char c;

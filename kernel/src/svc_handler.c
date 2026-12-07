@@ -17,6 +17,7 @@
  #include <servok.h>
  #include <encoder.h>
  #include <motor_driver.h>
+ #include <lcd_driver.h>
  
  /** @brief Registers the hardware saves on the stack when svc runs */
  typedef struct {
@@ -140,6 +141,9 @@
      break;
    case SVC_LCD_PRINT_AT:
      frame->r0 = sys_lcd_print_at(frame->r0, (char *)frame->r1);
+     break;
+   case SVC_UART_GET_BYTE:
+     frame->r0 = sys_uart_get_byte();
      break;
    default:
      DEBUG_PRINT("Not implemented: svc num %d\n", svc_number);
