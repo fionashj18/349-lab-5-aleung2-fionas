@@ -9,7 +9,7 @@ from matplotlib.animation import FuncAnimation
 
 MAX_LIST_LEN = 500
 
-SERIAL_PORT = "/dev/cu.usbmodem1103"
+SERIAL_PORT = "/dev/cu.usbmodem21303"
 BAUD = 115200
 
 
@@ -17,6 +17,10 @@ def main():
 
     # TODO: Open your serial port
     ser = serial.Serial(SERIAL_PORT, BAUD, timeout=1)
+
+    input("Press Enter to start the motor test: ")
+    ser.write(b"\r")
+    ser.flush()
 
     data = [[], [], [], []]
     labels = ["left target", "left measured", "right target", "right measured"]

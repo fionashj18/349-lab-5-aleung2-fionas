@@ -1,0 +1,6 @@
+#!/Users/ashleyleung/18349/lab-5-motor-control-aleung2/.venv-311/bin/python3.11
+import sys
+from pip._internal.cli.main import main
+if __name__ == '__main__':
+    sys.argv[0] = sys.argv[0].removesuffix('.exe')
+    sys.exit(main())
