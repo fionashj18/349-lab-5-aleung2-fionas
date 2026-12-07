@@ -49,9 +49,14 @@ void lcd_driver_init() {
     
     //sets interface to 4 bits long
     send_lcd_instr(0x2, 0);
+
+    lcd_send_byte(0x28, 0);
     
     // clears display
     lcd_clear();
+
+    lcd_send_byte(0x06,0);
+    lcd_send_byte(0x0C,0);
 }
 
 void lcd_print(char *input){

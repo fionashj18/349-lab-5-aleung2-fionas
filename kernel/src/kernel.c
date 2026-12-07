@@ -14,12 +14,14 @@
 #include "uart.h"
 #include <i2c.h>
 #include <lcd_driver.h>
+#include <systick.h>
 
 /** @brief UART baud rate for the serial console */
 #define BAUD_RATE 115200
 
 int kernel_main(void) {
     init_349(); // DO NOT REMOVE THIS LINE
+    systick_init(1000);
     i2c_master_init(100);
     lcd_driver_init();
 

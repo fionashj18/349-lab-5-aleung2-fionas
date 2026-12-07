@@ -23,8 +23,8 @@
 #define DEBOUNCE_MS 200
 
 /** @brief GPIO port/pin of each button [0]=up [1]=down */
-static const gpio_port button_port[NUM_BUTTONS] = {GPIO_C, GPIO_C};
-static const uint32_t button_pin[NUM_BUTTONS] = {10, 11};
+static const gpio_port button_port[NUM_BUTTONS] = {GPIO_C, GPIO_B};
+static const uint32_t button_pin[NUM_BUTTONS] = {7, 6};
 
 static void (*button_callbacks[NUM_BUTTONS])(void);
 static uint32_t last_press[NUM_BUTTONS];
@@ -165,16 +165,20 @@ static void handle_button(uint32_t button) {
     }
 }
 
+void exti9_5_irq_handler(void){
+    uint32_t pending = EXTI_BASE->pr;
+    for (uint32_t i = 0; i < NUM_BUTTONS; i++) {
+        if (pending & (1 << button_pin[i])) {
+            handle_button(i);
+        }
+    }
+}
+
 void exti15_10_irq_handler(void) {
     uint32_t pending = EXTI_BASE->pr;
 
     if (pending & (1 << ENCB2_PIN)) {
         exti_clear_pending_bit(ENCB2_PIN);
         encoder_irq_handler_right();
-    }
-    for (uint32_t b = 0; b < NUM_BUTTONS; b++) {
-        if (pending & (1 << button_pin[b])) {
-            handle_button(b);
-        }
     }
 }
