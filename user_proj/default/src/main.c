@@ -6,6 +6,7 @@
 #include <349_peripheral.h>
 #include <349_threads.h>
 #include <stdio.h>
+#include <ctype.h>
 
 #define UNUSED __attribute__((unused))
 
@@ -136,7 +137,7 @@ void speed_sample_thread(void *arg){
                 right_error_sum += right_err;
             }
             drive_periods++;
-            printf("STATS: L=%ld, R=%ld\r\n", left_rpm, right_rpm);
+            // printf("STATS: L=%ld, R=%ld\r\n", left_rpm, right_rpm);
         } else if (drive_periods == 50){
             motor_set(LEFT_MOTOR, 0, MOTOR_STOP);
             motor_set(RIGHT_MOTOR, 0, MOTOR_STOP);
@@ -154,8 +155,30 @@ void speed_sample_thread(void *arg){
 void uart_thread(void *arg){
     (void)arg;
 
+    char line[64];
+    size_t len = 0;
+
     while (1){
         wait_until_next_period();
+        
+        for (int i = 0; i < 16; i++){
+            int byte = uart_try_read();
+
+            if (byte < 0){
+                break;
+            }
+
+            if (byte == '\r' || byte == '\n'){
+                if (len > 0){
+                    line[len] = '\0';
+                    printf("%s\r\n", line);
+                    len = 0;
+                }
+            } else if (len < sizeof(line) - 1){
+                line[len++] = (char)toupper((unsigned char)byte);
+            }
+        }
+
         printf("%ld, %ld, %ld, %ld\n",
         (long)target_speed[LEFT_IDX], (long)measured_speed[LEFT_IDX],
         (long)target_speed[RIGHT_IDX], (long)measured_speed[RIGHT_IDX]);
@@ -204,42 +227,4 @@ int main(UNUSED int argc, UNUSED char const *argv[])
     }
 
     return scheduler_start(1000);
-
-    // printf("press enter to start\n");
-    // int key = getchar();
-    // if (key == '\n') {
-    //     motor_set(RIGHT_MOTOR, 30, MOTOR_FORWARD);
-    //     motor_set(LEFT_MOTOR, 30, MOTOR_FORWARD);
-    //     printf("press enter to stop\n");
-    //     key = getchar();
-    //     motor_set(RIGHT_MOTOR, 100, MOTOR_STOP);
-    //     motor_set(LEFT_MOTOR, 100, MOTOR_STOP);
-    //     printf("press enter go backwards\n");
-    //     key = getchar();
-    //     motor_set(RIGHT_MOTOR, 30, MOTOR_BACKWARD);
-    //     motor_set(LEFT_MOTOR, 30, MOTOR_BACKWARD);
-    //     printf("press enter to stop\n");
-    //     key = getchar();
-    //     motor_set(RIGHT_MOTOR, 100, MOTOR_STOP);
-    //     motor_set(LEFT_MOTOR, 100, MOTOR_STOP);
-    // }
-    
-    // int32_t prev_left_ticks = left_ticks_cnt;
-    // int32_t prev_right_ticks = right_ticks_cnt;
-    // while (1)
-    // {
-    //     int32_t l_read_ticks = left_ticks_cnt;
-    //     if (l_read_ticks != prev_left_ticks){
-    //         printf("LEFT: %ld\n",(long)l_read_ticks);
-    //     }
-    //     prev_left_ticks = l_read_ticks;
-
-    //     int32_t r_read_ticks = right_ticks_cnt;
-    //     if (r_read_ticks != prev_right_ticks){
-    //         printf("RIGHT: %ld\n",(long)r_read_ticks);
-    //     }
-    //     prev_right_ticks = r_read_ticks;
-    // }
-
-    // return RET_0349;
 }

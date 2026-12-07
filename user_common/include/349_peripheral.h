@@ -43,5 +43,6 @@ typedef enum motor_direction {
  *
  */
 void motor_set(motor_t motor, uint32_t duty_cycle, direction_t direction);
+int uart_try_read(void);
 
 #endif /* _349_PERIPHERAL_H */

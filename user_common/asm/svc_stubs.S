@@ -160,6 +160,12 @@ motor_set:
   svc   SVC_SET_MOTOR
   bx    lr
 
+.thumb_func
+.global uart_try_read
+uart_try_read:
+  svc   SVC_UART_GET_BYTE
+  bx    lr
+
 /* The following stubs are not required to be implemented */
 
 .global _start

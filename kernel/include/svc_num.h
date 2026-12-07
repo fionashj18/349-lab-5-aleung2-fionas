@@ -56,5 +56,6 @@
 
 #define SVC_REG_ENC_CALLBACK 24
 #define SVC_SET_MOTOR 25
+#define SVC_UART_GET_BYTE 26
 
 #endif /* _SVC_NUM_H_ */

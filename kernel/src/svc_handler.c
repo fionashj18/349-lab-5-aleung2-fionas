@@ -138,6 +138,9 @@
       (direction_t)frame->r2
      );
      break;
+   case SVC_UART_GET_BYTE:
+     frame->r0 = sys_uart_get_byte();
+     break;
    default:
      DEBUG_PRINT("Not implemented: svc num %d\n", svc_number);
      ASSERT(0);
