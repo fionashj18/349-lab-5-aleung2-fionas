@@ -83,8 +83,11 @@ void speed_sample_thread(void *arg){
     long left_error_sum = 0;
     long right_error_sum = 0;
 
+    uint32_t max = 0;
+
     while(1){
         wait_until_next_period();
+        uint32_t start = thread_time();
 
         int32_t current_left = left_ticks_cnt;
         int32_t change_left = current_left - prev_left;
@@ -138,21 +141,33 @@ void speed_sample_thread(void *arg){
             motor_set(LEFT_MOTOR, 0, MOTOR_STOP);
             motor_set(RIGHT_MOTOR, 0, MOTOR_STOP);
             drive_periods++;
-            printf("Both motors stopped\n");
+            printf("Both motors stopped, CPU ticks = %ld\n", max);
+        }
+
+        uint32_t end = thread_time();
+        if (end - start > max){
+            max = end - start;
         }
     }
 }
 
-//prints target and measured RPM of both motors
 void uart_thread(void *arg){
     (void)arg;
 
-    while(1){
+    while (1){
         wait_until_next_period();
+        printf("%ld, %ld, %ld, %ld\n",
+        (long)target_speed[LEFT_IDX], (long)measured_speed[LEFT_IDX],
+        (long)target_speed[RIGHT_IDX], (long)measured_speed[RIGHT_IDX]);
+    }
+}
 
-        printf("%ld,%ld,%ld,%ld\n",
-               (long)target_speed[LEFT_IDX], (long)measured_speed[LEFT_IDX],
-               (long)target_speed[RIGHT_IDX], (long)measured_speed[RIGHT_IDX]);
+void lcd_thread(void *arg){
+    (void)arg;
+
+    while (1){
+        wait_until_next_period();
+        printf("LCD thread at tick: %lu\r\n", (unsigned long)get_time());
     }
 }
 
@@ -161,7 +176,7 @@ int main(UNUSED int argc, UNUSED char const *argv[])
     register_encoder_callback(LEFT_ENCODER, left_wheel_callback);
     register_encoder_callback(RIGHT_ENCODER, right_wheel_callback);
 
-    if (thread_init(2, 256, NULL, 0) != 0){
+    if (thread_init(3, 256, NULL, 0) != 0){
         printf("thread_init failed\n");
         return -1;
     }
@@ -171,7 +186,12 @@ int main(UNUSED int argc, UNUSED char const *argv[])
         return -1;
     }
 
-    if (thread_create(uart_thread, 1, 20, 100, NULL) != 0){
+    if (thread_create(uart_thread, 1, 10, 100, NULL) != 0){
+        printf("thread_create failed\n");
+        return -1;
+    }
+
+    if (thread_create(lcd_thread, 2, 10, 1000, NULL) != 0){
         printf("thread_create failed\n");
         return -1;
     }
