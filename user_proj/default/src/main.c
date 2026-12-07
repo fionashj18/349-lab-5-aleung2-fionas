@@ -13,6 +13,15 @@
 #define RIGHT_TICKS_PER_REV 1314
 
 #define TARGET_RPM 40L
+#define NUM_MOTORS 2
+
+/** @brief Index of the left motor in the speed arrays */
+#define LEFT_IDX 0
+/** @brief Index of the right motor in the speed arrays */
+#define RIGHT_IDX 1
+
+static volatile int32_t target_speed[NUM_MOTORS];
+static volatile int32_t measured_speed[NUM_MOTORS];
 
 static volatile int32_t left_ticks_cnt = 0;
 static volatile int32_t right_ticks_cnt = 0;
@@ -107,6 +116,11 @@ void speed_sample_thread(void *arg){
             right_req_duty = 30;
         }
 
+        target_speed[LEFT_IDX] = TARGET_RPM;
+        measured_speed[LEFT_IDX] = left_rpm;
+        target_speed[RIGHT_IDX] = TARGET_RPM;
+        measured_speed[RIGHT_IDX] = right_rpm;
+
         if (drive_periods < 50){
             motor_set(LEFT_MOTOR, (uint32_t)left_req_duty, MOTOR_FORWARD);
             if (!(left_req_duty == 30 && left_err > 0) &&
@@ -129,17 +143,35 @@ void speed_sample_thread(void *arg){
     }
 }
 
+//prints target and measured RPM of both motors
+void uart_thread(void *arg){
+    (void)arg;
+
+    while(1){
+        wait_until_next_period();
+
+        printf("%ld,%ld,%ld,%ld\n",
+               (long)target_speed[LEFT_IDX], (long)measured_speed[LEFT_IDX],
+               (long)target_speed[RIGHT_IDX], (long)measured_speed[RIGHT_IDX]);
+    }
+}
+
 int main(UNUSED int argc, UNUSED char const *argv[])
 {
     register_encoder_callback(LEFT_ENCODER, left_wheel_callback);
     register_encoder_callback(RIGHT_ENCODER, right_wheel_callback);
 
-    if (thread_init(1, 256, NULL, 0) != 0){
+    if (thread_init(2, 256, NULL, 0) != 0){
         printf("thread_init failed\n");
         return -1;
     }
     
     if (thread_create(speed_sample_thread, 0, 10, 100, NULL) != 0){
+        printf("thread_create failed\n");
+        return -1;
+    }
+
+    if (thread_create(uart_thread, 1, 20, 100, NULL) != 0){
         printf("thread_create failed\n");
         return -1;
     }
