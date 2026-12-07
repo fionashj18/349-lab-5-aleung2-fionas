@@ -22,6 +22,7 @@
 
 static volatile int32_t target_speed[NUM_MOTORS];
 static volatile int32_t measured_speed[NUM_MOTORS];
+static volatile int32_t err_val[NUM_MOTORS];
 
 static volatile int32_t left_ticks_cnt = 0;
 static volatile int32_t right_ticks_cnt = 0;
@@ -92,6 +93,7 @@ void speed_sample_thread(void *arg){
 
         long left_rpm = (600L * change_left) / LEFT_TICKS_PER_REV;
         long left_err = TARGET_RPM - left_rpm;
+        err_val[LEFT_IDX] = left_err;
         long left_i = left_error_sum / 20L;
         long left_req_duty = 26L + left_err / 4L + left_i;
 
@@ -107,6 +109,7 @@ void speed_sample_thread(void *arg){
 
         long right_rpm = (600L * change_right) / RIGHT_TICKS_PER_REV;
         long right_err = TARGET_RPM - right_rpm;
+        err_val[RIGHT_IDX] = right_err;
         long right_i = right_error_sum / 20L;
         long right_req_duty = 26L + right_err / 4L + right_i;
 
@@ -156,12 +159,32 @@ void uart_thread(void *arg){
     }
 }
 
+// shows the error of both motors
+void lcd_thread(void *arg){
+    (void)arg;
+    char line[17];
+
+    while(1){
+        wait_until_next_period();
+
+        lcd_clear();
+
+        snprintf(line, sizeof(line), "L err: %ld", (long)err_val[LEFT_IDX]);
+        lcd_set_cursor(0, 0);
+        lcd_print(line);
+
+        snprintf(line, sizeof(line), "R err: %ld", (long)err_val[RIGHT_IDX]);
+        lcd_set_cursor(1, 0);
+        lcd_print(line);
+    }
+}
+
 int main(UNUSED int argc, UNUSED char const *argv[])
 {
     register_encoder_callback(LEFT_ENCODER, left_wheel_callback);
     register_encoder_callback(RIGHT_ENCODER, right_wheel_callback);
 
-    if (thread_init(2, 256, NULL, 0) != 0){
+    if (thread_init(3, 256, NULL, 0) != 0){
         printf("thread_init failed\n");
         return -1;
     }
@@ -172,6 +195,11 @@ int main(UNUSED int argc, UNUSED char const *argv[])
     }
 
     if (thread_create(uart_thread, 1, 20, 100, NULL) != 0){
+        printf("thread_create failed\n");
+        return -1;
+    }
+
+    if (thread_create(lcd_thread, 2, 20, 500, NULL) != 0){
         printf("thread_create failed\n");
         return -1;
     }
